@@ -1,6 +1,6 @@
 # @name Christmas
 # @desc Animated Christmas tree, snowfall, countdown & holiday humor (52x16 & 32x8)
-# @version 1.0
+# @version 1.1
 # @config countdown_days number "Countdown days before Dec 25" default=25 min=0 max=60
 # @config show_eve_timer bool "Live HH:MM:SS timer on Christmas Eve" default=true
 # @config test_mode number "Test mode (0=auto, 1=days, 2=eve, 3=xmas)" default=0 min=0 max=3
@@ -199,6 +199,17 @@ class Christmas
     self.check_mode = false
     self.pick_message()
     self.show_count += 1
+  end
+
+  # Called ~once per second by AWTRIX NG (even when autoTransition is off / app is pinned)
+  def loop()
+    var prev_xmas = self.is_christmas
+    var prev_days = self.days_until
+    self.update_calendar()
+    if self.is_christmas != prev_xmas || self.days_until != prev_days
+      self.pick_message()
+      self.start_ms = now_ms()
+    end
   end
 
   def duration()
@@ -679,6 +690,15 @@ class Christmas
     end
 
     var scroll_t = elapsed - 4400
+    var scroll_done_ms = (self.text_w + width() + 16) * 52
+    if scroll_t >= scroll_done_ms
+      # Loop cleanly when app stays pinned on screen (autoTransition: false)
+      self.show_count += 1
+      self.pick_message()
+      self.start_ms = now_ms()
+      return
+    end
+
     if is_large
       self.draw_phase2_large(scroll_t)
     else
