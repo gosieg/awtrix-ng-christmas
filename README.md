@@ -2,6 +2,14 @@
 
 A native **Berry** app for **AWTRIX NG** (Ulanzi TC002 52×16 & TC001 32×8 / ESP32 LED matrices) that counts down to Christmas, transitions to a live `HH:MM:SS` timer on Christmas Eve, lights up an animated Christmas tree with falling snow and presents, and scrolls festive humor on Christmas Day.
 
+> **[Launch Live Interactive Preview in Browser →](https://gosieg.github.io/awtrix-ng-christmas/)** (switch modes, toggle 52×16 / 32×8, and test the Select button)
+
+## Previews
+
+| Days Countdown | Animated Tree Scene | Christmas Day |
+| :---: | :---: | :---: |
+| ![Days Countdown](docs/previews/countdown.gif) | ![Tree Scene](docs/previews/tree.gif) | ![Christmas Day](docs/previews/xmas_day.gif) |
+
 ## Features
 
 - **Automatic Countdown & Auto-Hide Off-Season:** Uses `should_show()` to stay out of your clock rotation outside the holiday window (default `25` days before December 25), working offline for any year including leap years.
