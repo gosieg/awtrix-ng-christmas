@@ -217,6 +217,9 @@ class Christmas
   end
 
   def duration()
+    if self.check_mode
+      return 60000
+    end
     # Countdown mode: 10s static countdown + 10s full-screen animated tree scene
     if !self.is_christmas && self.days_until >= 1
       return 20000
@@ -521,7 +524,8 @@ class Christmas
         : self.check_labels[self.check_result]
       var mw = text_ink_width(msg)
       var st = dt - 1200
-      var sx = width() - ((st / 50) % (mw + width()))
+      var scroll_done = (mw + width() + 8) * 50
+      var sx = width() - (st / 50)
       text(sx, 14, msg, self.check_fg_colors[self.check_result])
 
       # Mask left panel & draw 2x result badge
@@ -531,7 +535,7 @@ class Christmas
 
       text(14, 6, self.check_claimed_naughty ? "PLOT TWIST" : "NICE LIST", 0xFFCC33)
 
-      if dt > 7200
+      if st >= scroll_done
         self.check_mode = false
         self.check_stage = 0
         self.start_ms = now_ms()
@@ -679,12 +683,13 @@ class Christmas
         : self.check_labels[self.check_result]
       var mw = text_ink_width(msg)
       var st = dt - 1200
-      var sx = 32 - ((st / 55) % (mw + 36))
+      var scroll_done = (mw + 32 + 8) * 55
+      var sx = 32 - (st / 55)
       text(sx, 6, msg, self.check_fg_colors[self.check_result])
       rect_fill(0, 0, 9, 8, 0x000000)
       rect_fill(1, 0, 7, 8, self.check_bg_colors[self.check_result])
       self.draw_glyph_small(self.check_result, 3, 1, self.check_fg_colors[self.check_result])
-      if dt > 7200
+      if st >= scroll_done
         self.check_mode = false
         self.check_stage = 0
         self.start_ms = now_ms()

@@ -362,12 +362,12 @@
             pixel(gx + 3, 2, 0xFFEE44); pixel(gx + 6, 2, 0xFFEE44); rect_fill(gx + 4, 2, 2, 1, 0xFFCC22);
           } else {
             const msg = checkClaimedNaughty ? "NICE TRY! SANTA STILL PUT YOU ON THE NICE LIST!" : CHECK_LABELS[checkResult];
-            const mw = text_ink_width(msg);
-            text(W - (Math.floor((dt - 1200) / 50) % (mw + W)), 14, msg, CHECK_FG[checkResult]);
+            const mw = text_ink_width(msg), st = dt - 1200, scrollDone = (mw + W + 8) * 50;
+            text(W - Math.floor(st / 50), 14, msg, CHECK_FG[checkResult]);
             rect_fill(0, 0, 13, 16, 0); rect_fill(1, 1, 10, 14, CHECK_BG[checkResult]);
             draw_glyph_2x(checkResult, 3, 3, CHECK_FG[checkResult]);
             text(14, 6, checkClaimedNaughty ? "PLOT TWIST" : "NICE LIST", 0xFFCC33);
-            if (dt > 7200) { checkMode = false; checkStage = 0; startMs = now; updateUI(); }
+            if (st >= scrollDone) { checkMode = false; checkStage = 0; startMs = now; updateUI(); }
           }
         } else {
           if (dt < 1200) {
@@ -375,11 +375,11 @@
             rect_fill(cx, 1, 6, 6, 0xCC1824); rect_fill(cx + 2, 1, 2, 6, 0xFFCC22); rect_fill(cx, 3, 6, 2, 0xFFCC22);
           } else {
             const msg = checkClaimedNaughty ? "NICE TRY! STILL ON THE NICE LIST!" : CHECK_LABELS[checkResult];
-            const mw = text_ink_width(msg);
-            text(32 - (Math.floor((dt - 1200) / 55) % (mw + 36)), 6, msg, CHECK_FG[checkResult]);
+            const mw = text_ink_width(msg), st = dt - 1200, scrollDone = (mw + 32 + 8) * 55;
+            text(32 - Math.floor(st / 55), 6, msg, CHECK_FG[checkResult]);
             rect_fill(0, 0, 9, 8, 0); rect_fill(1, 0, 7, 8, CHECK_BG[checkResult]);
             draw_glyph_small(checkResult, 3, 1, CHECK_FG[checkResult]);
-            if (dt > 7200) { checkMode = false; checkStage = 0; startMs = now; updateUI(); }
+            if (st >= scrollDone) { checkMode = false; checkStage = 0; startMs = now; updateUI(); }
           }
         }
       } else if (mode === 'tree') {
