@@ -16,8 +16,10 @@ class Christmas
   var days_until
   var ornament_colors
 
-  # Interactive Naughty-or-Nice check state (press Select or Knob)
+  # Interactive Naughty-or-Nice check state (Select opens prompt, Left=Naughty, Right=Nice)
   var check_mode
+  var check_stage
+  var check_claimed_naughty
   var check_start_ms
   var check_result
   var check_labels
@@ -39,6 +41,8 @@ class Christmas
     self.current_text = ""
     self.text_w = 0
     self.check_mode = false
+    self.check_stage = 0
+    self.check_claimed_naughty = false
     self.check_start_ms = 0
     self.check_result = 0
 
@@ -226,10 +230,41 @@ class Christmas
   end
 
   def on_button(btn)
-    if btn == "select" || btn == "knob"
-      self.check_mode = true
-      self.check_start_ms = now_ms()
-      self.check_result = ((now_ms() / 7) + self.show_count) % 4
+    if btn == "select"
+      if self.check_mode && self.check_stage == 1
+        self.check_claimed_naughty = false
+        self.check_result = ((now_ms() / 7) + self.show_count) % 4
+        self.check_stage = 2
+        self.check_start_ms = now_ms()
+      else
+        self.check_mode = true
+        self.check_stage = 1
+        self.check_start_ms = now_ms()
+      end
+      return true
+    elif btn == "left" || btn == "right"
+      if self.check_mode
+        if self.check_stage == 1
+          self.check_claimed_naughty = (btn == "left")
+          self.check_result = ((now_ms() / 7) + self.show_count) % 4
+          self.check_stage = 2
+          self.check_start_ms = now_ms()
+        elif (now_ms() - self.check_start_ms) > 500
+          self.check_mode = false
+          self.check_stage = 0
+          self.start_ms = now_ms()
+        end
+      elif !self.is_christmas && self.days_until >= 1
+        # Toggle between Countdown (0-10s) and Animated Tree scene (10-20s)
+        var el = now_ms() - self.start_ms
+        self.start_ms = (el < 10000) ? (now_ms() - 10000) : now_ms()
+      else
+        var step = (btn == "right") ? 1 : -1
+        var n = size(self.jokes)
+        self.show_count = (self.show_count + step + n) % n
+        self.pick_message()
+        self.start_ms = now_ms() - 4400
+      end
       return true
     end
     return false
@@ -453,6 +488,22 @@ class Christmas
 
   def draw_check_game_large()
     var dt = now_ms() - self.check_start_ms
+    if self.check_stage == 1
+      if dt >= 12000
+        self.check_mode = false
+        self.check_stage = 0
+        self.start_ms = now_ms()
+        return
+      end
+      var p = (dt / 400) % 2
+      text(1, 6, "<COAL", p == 0 ? 0xFF4444 : 0xAA2222)
+      var nw = text_ink_width("NICE>")
+      text(52 - nw - 1, 6, "NICE>", p == 1 ? 0x44EE77 : 0x229944)
+      var sub = "BEEN GOOD?"
+      text((52 - text_ink_width(sub)) / 2, 14, sub, 0xFFCC33)
+      return
+    end
+
     if dt < 1200
       # Animated gift-box scanner before reveal
       var wobble = ((dt / 60) % 5) - 2
@@ -465,7 +516,9 @@ class Christmas
       pixel(gx + 6, 2, 0xFFEE44)
       rect_fill(gx + 4, 2, 2, 1, 0xFFCC22)
     else
-      var msg = self.check_labels[self.check_result]
+      var msg = self.check_claimed_naughty
+        ? "NICE TRY! SANTA STILL PUT YOU ON THE NICE LIST!"
+        : self.check_labels[self.check_result]
       var mw = text_ink_width(msg)
       var st = dt - 1200
       var sx = width() - ((st / 50) % (mw + width()))
@@ -476,10 +529,11 @@ class Christmas
       rect_fill(1, 1, 10, 14, self.check_bg_colors[self.check_result])
       self.draw_glyph_2x(self.check_result, 3, 3, self.check_fg_colors[self.check_result])
 
-      text(14, 6, "NICE LIST", 0xFFCC33)
+      text(14, 6, self.check_claimed_naughty ? "PLOT TWIST" : "NICE LIST", 0xFFCC33)
 
-      if dt > 6200
+      if dt > 7200
         self.check_mode = false
+        self.check_stage = 0
         self.start_ms = now_ms()
       end
     end
@@ -599,6 +653,20 @@ class Christmas
 
   def draw_check_game_small()
     var dt = now_ms() - self.check_start_ms
+    if self.check_stage == 1
+      if dt >= 12000
+        self.check_mode = false
+        self.check_stage = 0
+        self.start_ms = now_ms()
+        return
+      end
+      var q = "<COAL  OR  NICE>"
+      var total_w = text_ink_width(q) + 32 + 10
+      var sx = 32 - ((dt / 50) % total_w)
+      text(sx, 6, q, 0xFFCC33)
+      return
+    end
+
     if dt < 1200
       var wobble = ((dt / 60) % 3) - 1
       var cx = 13 + wobble
@@ -606,7 +674,9 @@ class Christmas
       rect_fill(cx + 2, 1, 2, 6, 0xFFCC22)
       rect_fill(cx, 3, 6, 2, 0xFFCC22)
     else
-      var msg = self.check_labels[self.check_result]
+      var msg = self.check_claimed_naughty
+        ? "NICE TRY! STILL ON THE NICE LIST!"
+        : self.check_labels[self.check_result]
       var mw = text_ink_width(msg)
       var st = dt - 1200
       var sx = 32 - ((st / 55) % (mw + 36))
@@ -614,8 +684,9 @@ class Christmas
       rect_fill(0, 0, 9, 8, 0x000000)
       rect_fill(1, 0, 7, 8, self.check_bg_colors[self.check_result])
       self.draw_glyph_small(self.check_result, 3, 1, self.check_fg_colors[self.check_result])
-      if dt > 6200
+      if dt > 7200
         self.check_mode = false
+        self.check_stage = 0
         self.start_ms = now_ms()
       end
     end

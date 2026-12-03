@@ -126,7 +126,9 @@
         <button data-mode="tree" class="mode-btn">Tree Scene</button>
         <button data-mode="eve" class="mode-btn">Christmas Eve</button>
         <button data-mode="xmas" class="mode-btn">Christmas Day</button>
-        <button id="btn-select" class="accent">Press Select (Nice List)</button>
+        <button id="btn-left">&lt; Left (Prev / COAL)</button>
+        <button id="btn-select" class="accent">● Select (Nice List)</button>
+        <button id="btn-right">Right (Next / NICE) &gt;</button>
       </div>
       <div class="btn-group">
         <button data-res="large" class="res-btn active">52×16</button>
@@ -331,34 +333,53 @@
       }
     }
 
+    FONT['<'] = ['001','010','100','010','001'];
+    FONT['>'] = ['100','010','001','010','100'];
+    FONT['?'] = ['110','001','010','000','010'];
+    let checkStage = 0, checkClaimedNaughty = false;
+
     function renderFrame(now) {
       clear();
       const elapsed = now - startMs;
       if (checkMode) {
         const dt = now - checkStartMs;
-        if (isLarge) {
+        if (checkStage === 1) {
+          if (dt >= 12000) { checkMode = false; checkStage = 0; startMs = now; updateUI(); }
+          else if (isLarge) {
+            const p = Math.floor(dt / 400) % 2;
+            text(1, 6, "<COAL", p === 0 ? 0xFF4444 : 0xAA2222);
+            text(52 - text_ink_width("NICE>") - 1, 6, "NICE>", p === 1 ? 0x44EE77 : 0x229944);
+            const sub = "BEEN GOOD?";
+            text(Math.floor((52 - text_ink_width(sub)) / 2), 14, sub, 0xFFCC33);
+          } else {
+            const q = "<COAL  OR  NICE>";
+            text(32 - (Math.floor(dt / 50) % (text_ink_width(q) + 42)), 6, q, 0xFFCC33);
+          }
+        } else if (isLarge) {
           if (dt < 1200) {
             const gx = 21 + ((Math.floor(dt / 60) % 5) - 2);
             rect_fill(gx, 3, 10, 10, 0xCC1824); rect_fill(gx + 4, 3, 2, 10, 0xFFCC22); rect_fill(gx, 7, 10, 2, 0xFFCC22);
             pixel(gx + 3, 2, 0xFFEE44); pixel(gx + 6, 2, 0xFFEE44); rect_fill(gx + 4, 2, 2, 1, 0xFFCC22);
           } else {
-            const msg = CHECK_LABELS[checkResult], mw = text_ink_width(msg);
+            const msg = checkClaimedNaughty ? "NICE TRY! SANTA STILL PUT YOU ON THE NICE LIST!" : CHECK_LABELS[checkResult];
+            const mw = text_ink_width(msg);
             text(W - (Math.floor((dt - 1200) / 50) % (mw + W)), 14, msg, CHECK_FG[checkResult]);
             rect_fill(0, 0, 13, 16, 0); rect_fill(1, 1, 10, 14, CHECK_BG[checkResult]);
             draw_glyph_2x(checkResult, 3, 3, CHECK_FG[checkResult]);
-            text(14, 6, "NICE LIST", 0xFFCC33);
-            if (dt > 6200) { checkMode = false; startMs = now; updateUI(); }
+            text(14, 6, checkClaimedNaughty ? "PLOT TWIST" : "NICE LIST", 0xFFCC33);
+            if (dt > 7200) { checkMode = false; checkStage = 0; startMs = now; updateUI(); }
           }
         } else {
           if (dt < 1200) {
             const cx = 13 + ((Math.floor(dt / 60) % 3) - 1);
             rect_fill(cx, 1, 6, 6, 0xCC1824); rect_fill(cx + 2, 1, 2, 6, 0xFFCC22); rect_fill(cx, 3, 6, 2, 0xFFCC22);
           } else {
-            const msg = CHECK_LABELS[checkResult], mw = text_ink_width(msg);
+            const msg = checkClaimedNaughty ? "NICE TRY! STILL ON THE NICE LIST!" : CHECK_LABELS[checkResult];
+            const mw = text_ink_width(msg);
             text(32 - (Math.floor((dt - 1200) / 55) % (mw + 36)), 6, msg, CHECK_FG[checkResult]);
             rect_fill(0, 0, 9, 8, 0); rect_fill(1, 0, 7, 8, CHECK_BG[checkResult]);
             draw_glyph_small(checkResult, 3, 1, CHECK_FG[checkResult]);
-            if (dt > 6200) { checkMode = false; startMs = now; updateUI(); }
+            if (dt > 7200) { checkMode = false; checkStage = 0; startMs = now; updateUI(); }
           }
         }
       } else if (mode === 'tree') {
@@ -415,19 +436,32 @@
       document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', !checkMode && b.dataset.mode === mode));
       document.querySelectorAll('.res-btn').forEach(b => b.classList.toggle('active', (b.dataset.res === 'large') === isLarge));
       document.getElementById('mode-desc').textContent = checkMode
-        ? 'Interactive Select/Knob button: shaking gift box → guaranteed Nice List result!'
+        ? (checkStage === 1 ? 'Naughty or Nice? Press Left (<COAL) for a cheeky gag or Right (NICE>) for your badge!' : 'Checking Santa\'s list… Press Select to play again or Left/Right to exit. Knob stays global.')
         : DESCS[mode];
       document.getElementById('phase-badge').textContent = isLarge ? '52×16 · Ulanzi TC002' : '32×8 · Ulanzi TC001';
     }
     document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
-      checkMode = false; mode = b.dataset.mode; if (mode === 'xmas') showCount++; startMs = performance.now(); updateUI();
+      checkMode = false; checkStage = 0; mode = b.dataset.mode; if (mode === 'xmas') showCount++; startMs = performance.now(); updateUI();
     }));
     document.querySelectorAll('.res-btn').forEach(b => b.addEventListener('click', () => {
       isLarge = b.dataset.res === 'large'; W = isLarge ? 52 : 32; H = isLarge ? 16 : 8; fb = new Uint32Array(W * H); updateUI();
     }));
     document.getElementById('btn-select').addEventListener('click', () => {
-      checkMode = true; checkStartMs = performance.now(); checkResult = (checkResult + 1) % 4; updateUI();
+      if (checkMode && checkStage === 1) { checkClaimedNaughty = false; checkResult = (checkResult + 1) % 4; checkStage = 2; checkStartMs = performance.now(); }
+      else { checkMode = true; checkStage = 1; checkStartMs = performance.now(); }
+      updateUI();
     });
+    function onXmasLR(isRight) {
+      if (checkMode) {
+        if (checkStage === 1) { checkClaimedNaughty = !isRight; checkResult = (checkResult + 1) % 4; checkStage = 2; checkStartMs = performance.now(); }
+        else { checkMode = false; checkStage = 0; startMs = performance.now(); }
+      } else if (mode === 'days' || mode === 'eve') { mode = 'tree'; startMs = performance.now(); }
+      else if (mode === 'tree') { mode = 'days'; startMs = performance.now(); }
+      else { showCount = (showCount + (isRight ? 1 : -1) + JOKES.length) % JOKES.length; startMs = performance.now(); }
+      updateUI();
+    }
+    document.getElementById('btn-left').addEventListener('click', () => onXmasLR(false));
+    document.getElementById('btn-right').addEventListener('click', () => onXmasLR(true));
     updateUI();
     requestAnimationFrame(renderFrame);
   </script>

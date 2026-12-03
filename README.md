@@ -17,7 +17,7 @@ A native **Berry** app for **AWTRIX NG** (Ulanzi TC002 52×16 & TC001 32×8 / ES
 - **Christmas Day Celebration (Dec 25):**
   - **Phase 1 — Animated Christmas Tree:** Sequentially lights up twinkling multicolored ornaments under a glowing golden star with gently falling snow.
   - **Phase 2 — Holiday Humor:** Pairs an animated mini Christmas tree on the left with a `DEC 25` fairy-light header and rotating Christmas one-liners scrolling across the right.
-- **Interactive Nice List Check:** Press the **Select** (middle) button or **Knob** while the app is on screen to shake a gift box and confirm you're on Santa's **Nice List** with fun rotating messages and pixel-art badges!
+- **Interactive Naughty-or-Nice Check & Controls:** Press **Select** (middle button) to open a `<COAL | NICE>` self-report—press **Left** for a cheeky "Plot Twist: Still on the Nice List!" gag or **Right** for a classic Nice List badge! Outside the game, **Left** / **Right** cycle messages (or toggle Countdown ↔ Tree scene). The rotary **Knob** stays global.
 - **Dual Resolution Support:** Tailored layouts for both **52×16** (Ulanzi TC002) and **32×8** (Ulanzi TC001) matrices.
 
 ## Installation
